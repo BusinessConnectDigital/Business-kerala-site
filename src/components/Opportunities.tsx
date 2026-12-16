@@ -99,7 +99,7 @@ export default function Opportunities() {
               </ul>
 
               <div className="relative mt-auto pt-10 lg:pt-[52px]">
-                <ArrowButton href="#contact" variant={featured ? "green" : "dark"}>
+                <ArrowButton href="/join" variant={featured ? "green" : "dark"}>
                   Apply now
                 </ArrowButton>
               </div>

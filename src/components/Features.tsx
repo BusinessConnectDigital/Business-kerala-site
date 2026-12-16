@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Image from "next/image";
 import { SectionHeading } from "./ui";
 
@@ -140,12 +141,12 @@ export default function Features() {
                   Rahul is looking for a cold-chain partner in Kochi
                 </p>
                 <div className="mt-3.5 grid grid-cols-[150fr_110fr] gap-2">
-                  <a
-                    href="#download"
+                  <Link
+                    href="/#download"
                     className="flex h-10 items-center justify-center rounded-full bg-white text-[13px] font-bold text-ink"
                   >
                     Chat with Rahul
-                  </a>
+                  </Link>
                   <button
                     type="button"
                     className="flex h-10 items-center justify-center rounded-full bg-white/10 text-[13px] font-bold"
@@ -165,12 +166,12 @@ export default function Features() {
                 Find full-time, part-time and internship roles, apply with your CV, or post openings
                 and hire talent from the community.
               </p>
-              <a
-                href="#download"
+              <Link
+                href="/#download"
                 className="mt-[26px] inline-flex h-[54px] items-center rounded-full bg-teal px-[26px] text-[15px] font-bold text-white"
               >
                 Browse jobs in the app
-              </a>
+              </Link>
             </div>
             <div className="grid gap-2.5 sm:grid-cols-2">
               {JOBS.map((j) => (

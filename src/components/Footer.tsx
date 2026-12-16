@@ -1,12 +1,13 @@
+import Link from "next/link";
 import Image from "next/image";
 import { FacebookIcon, InstagramIcon, YoutubeIcon } from "./icons";
 
 const COMPANY = [
-  { label: "Home", href: "#top" },
-  { label: "Event", href: "#events" },
-  { label: "Membership", href: "#membership" },
-  { label: "About", href: "#about" },
-  { label: "Contact", href: "#contact" },
+  { label: "Home", href: "/" },
+  { label: "Event", href: "/events" },
+  { label: "Membership", href: "/membership" },
+  { label: "About", href: "/#about" },
+  { label: "Contact", href: "/#contact" },
 ];
 const LEGAL = ["Terms of Use", "Privacy Policy", "Refund Policy"];
 const SOCIAL = [
@@ -21,7 +22,7 @@ export default function Footer() {
       <div className="container-narrow">
         <div className="grid grid-cols-2 gap-10 lg:grid-cols-[318px_1fr_227px_227px] lg:gap-0">
           <div className="col-span-2 lg:col-span-1">
-            <a href="#top" className="flex items-center gap-3">
+            <Link href="/" className="flex items-center gap-3">
               <span className="flex size-[46px] items-center justify-center rounded-full bg-white">
                 <Image src="/images/bk-logo.png" alt="BK Club logo" width={36} height={36} />
               </span>
@@ -29,7 +30,7 @@ export default function Footer() {
                 <span className="text-[22px] leading-[27px] font-bold">BK Connect</span>
                 <span className="text-[11px] leading-[14px] text-muted">by Business Kerala</span>
               </span>
-            </a>
+            </Link>
             <p className="mt-[18px] max-w-[318px] text-[14px] leading-6 text-muted">
               BK Club — Build Business Together. Powered by Business Kerala.
             </p>
@@ -55,9 +56,9 @@ export default function Footer() {
             <ul className="mt-4 flex flex-col gap-3">
               {COMPANY.map((l) => (
                 <li key={l.label}>
-                  <a href={l.href} className="text-[16px] leading-[21px] text-muted hover:text-ink">
+                  <Link href={l.href} className="text-[16px] leading-[21px] text-muted hover:text-ink">
                     {l.label}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
