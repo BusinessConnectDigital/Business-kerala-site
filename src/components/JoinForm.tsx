@@ -111,9 +111,16 @@ export default function JoinForm() {
   const [otp, setOtp] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // Session token from a verified OTP. Kept so a rejected registration can be
+  // corrected and re-submitted without asking for a new OTP.
+  const [token, setToken] = useState<string | null>(null);
 
   const isOwner = type === "business_owner";
-  const set = (k: keyof Fields) => (v: string) => setF((p) => ({ ...p, [k]: v }));
+  const set = (k: keyof Fields) => (v: string) => {
+    // The token is tied to the verified number, so a new number needs a new OTP.
+    if (k === "mobile_number") setToken(null);
+    setF((p) => ({ ...p, [k]: v }));
+  };
 
   useEffect(() => {
     if (step !== "done") return;
@@ -131,9 +138,14 @@ export default function JoinForm() {
   }
 
   async function register() {
-    const verified = await call("auth/verify-otp", { phone: f.mobile_number, otp });
-    const token = verified.data?.token;
-    if (typeof token !== "string") throw new Error("Verification failed. Please try again.");
+    let auth = token;
+    if (!auth) {
+      const verified = await call("auth/verify-otp", { phone: f.mobile_number, otp });
+      const t = verified.data?.token;
+      if (typeof t !== "string") throw new Error("Verification failed. Please try again.");
+      auth = t;
+      setToken(t);
+    }
 
     const body: Record<string, string> = {
       member_type: type,
@@ -149,7 +161,13 @@ export default function JoinForm() {
       body.designation = f.designation.trim();
       body.business_category = f.business_category;
     }
-    await call("auth/register", body, token);
+    try {
+      await call("auth/register", body, auth);
+    } catch (err) {
+      // The number is verified; unlock the fields so the user can fix the details.
+      setStep("details");
+      throw err;
+    }
     setStep("done");
   }
 
@@ -162,7 +180,7 @@ export default function JoinForm() {
     }
     setBusy(true);
     try {
-      if (step === "details") await sendOtp();
+      if (step === "details" && !token) await sendOtp();
       else await register();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
