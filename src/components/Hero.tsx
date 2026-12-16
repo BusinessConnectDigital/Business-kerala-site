@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getImageProps } from "next/image";
 import { ArrowRight } from "lucide-react";
 import Header from "./Header";
@@ -39,9 +40,9 @@ export default function Hero() {
         <div className="bg-brand px-5 py-2.5 text-center text-[13px] leading-[18px] text-ink">
           Indian B2B &amp; B2C Trade Expo 2026 is coming to Kaloor Stadium, Kochi — visitor
           passes are now open.{" "}
-          <a href="#events" className="ml-1 font-bold whitespace-nowrap underline underline-offset-2">
+          <Link href="/events" className="ml-1 font-bold whitespace-nowrap underline underline-offset-2">
             Get your pass
-          </a>
+          </Link>
         </div>
 
         <Header />
@@ -78,20 +79,20 @@ export default function Hero() {
                 <ArrowRight className="size-[17px]" strokeWidth={2.25} />
               </span>
             </a>
-            <a
-              href="#membership"
+            <Link
+              href="/join"
               className="flex h-14 w-full items-center justify-center rounded-full border border-white/20 bg-white/10 px-[25px] text-[16px] font-bold text-white backdrop-blur-md transition-colors hover:bg-white/15 sm:w-auto"
             >
-              Explore membership
-            </a>
+              Join as Member
+            </Link>
           </div>
         </div>
 
         {/* Expo card */}
         <div className="container-page mt-14 sm:mt-[59px]">
           <div className="rounded-[24px] border border-white/60 bg-white/40 p-2 shadow-[0_30px_80px_rgba(4,32,46,0.18)] backdrop-blur-xl sm:rounded-[32px] sm:p-3">
-            <a
-              href="#events"
+            <Link
+              href="/events"
               aria-label="Indian B2B & B2C Trade Expo 2026 at Kaloor Stadium, Kochi, 18 to 20 December 2026, 11 AM to 8 PM"
               className="block overflow-hidden rounded-t-[18px] sm:rounded-t-[22px]"
             >
@@ -100,7 +101,7 @@ export default function Hero() {
                 {/* eslint-disable-next-line jsx-a11y/alt-text -- alt comes from getImageProps */}
                 <img {...mobileImg} className="h-auto w-full" />
               </picture>
-            </a>
+            </Link>
 
             <div className="grid grid-cols-2 overflow-hidden rounded-b-[18px] bg-[linear-gradient(100deg,#0a5c63_0%,#053a4c_55%,#04202e_100%)] text-white sm:rounded-b-[22px] md:grid-cols-[1fr_1.3fr_1fr]">
               <div className="flex items-end gap-3 px-5 py-6 sm:px-8 md:py-8">
