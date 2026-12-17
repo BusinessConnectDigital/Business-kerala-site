@@ -2,9 +2,9 @@ import { NextResponse } from "next/server";
 
 /**
  * Server-side proxy to the BK backend so the API key never reaches the browser.
- * Only the endpoints the join form needs are allowed through.
+ * Only the membership application endpoint is allowed through.
  */
-const ALLOWED = new Set(["auth/request-otp", "auth/verify-otp", "auth/register"]);
+const ALLOWED = new Set(["auth/apply"]);
 
 export async function POST(req: Request, ctx: RouteContext<"/api/bk/[...path]">) {
   const { path } = await ctx.params;

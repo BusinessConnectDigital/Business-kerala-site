@@ -39,13 +39,10 @@ const EMPTY = {
 type Fields = typeof EMPTY;
 type ApiResult = { status?: number | boolean; message?: string; data?: Record<string, unknown> };
 
-async function call(path: string, body: unknown, token?: string): Promise<ApiResult> {
+async function call(path: string, body: unknown): Promise<ApiResult> {
   const res = await fetch(`/api/bk/${path}`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
   const json: ApiResult = await res.json().catch(() => ({}));
@@ -107,20 +104,12 @@ export default function JoinForm() {
   const router = useRouter();
   const [type, setType] = useState<MemberType>("normal_member");
   const [f, setF] = useState<Fields>(EMPTY);
-  const [step, setStep] = useState<"details" | "otp" | "done">("details");
-  const [otp, setOtp] = useState("");
+  const [step, setStep] = useState<"details" | "done">("details");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  // Session token from a verified OTP. Kept so a rejected registration can be
-  // corrected and re-submitted without asking for a new OTP.
-  const [token, setToken] = useState<string | null>(null);
 
   const isOwner = type === "business_owner";
-  const set = (k: keyof Fields) => (v: string) => {
-    // The token is tied to the verified number, so a new number needs a new OTP.
-    if (k === "mobile_number") setToken(null);
-    setF((p) => ({ ...p, [k]: v }));
-  };
+  const set = (k: keyof Fields) => (v: string) => setF((p) => ({ ...p, [k]: v }));
 
   useEffect(() => {
     if (step !== "done") return;
@@ -129,22 +118,12 @@ export default function JoinForm() {
     return () => clearTimeout(t);
   }, [step, router]);
 
-  async function sendOtp() {
-    const r = await call("auth/request-otp", { phone: f.mobile_number });
-    // The backend only returns the OTP in development / test mode.
-    const devOtp = r.data?.otp;
-    setOtp(typeof devOtp === "string" ? devOtp : "");
-    setStep("otp");
-  }
-
-  async function register() {
-    let auth = token;
-    if (!auth) {
-      const verified = await call("auth/verify-otp", { phone: f.mobile_number, otp });
-      const t = verified.data?.token;
-      if (typeof t !== "string") throw new Error("Verification failed. Please try again.");
-      auth = t;
-      setToken(t);
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError("");
+    if (!/^\d{10}$/.test(f.mobile_number)) {
+      setError("Enter a valid 10 digit mobile number.");
+      return;
     }
 
     const body: Record<string, string> = {
@@ -161,27 +140,12 @@ export default function JoinForm() {
       body.designation = f.designation.trim();
       body.business_category = f.business_category;
     }
-    try {
-      await call("auth/register", body, auth);
-    } catch (err) {
-      // The number is verified; unlock the fields so the user can fix the details.
-      setStep("details");
-      throw err;
-    }
-    setStep("done");
-  }
 
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
-    setError("");
-    if (!/^\d{10}$/.test(f.mobile_number)) {
-      setError("Enter a valid 10 digit mobile number.");
-      return;
-    }
     setBusy(true);
     try {
-      if (step === "details" && !token) await sendOtp();
-      else await register();
+      // Saved as a pending application; an admin approves it in the admin panel.
+      await call("auth/apply", body);
+      setStep("done");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
@@ -200,7 +164,7 @@ export default function JoinForm() {
         </h2>
         <p className="mt-3 max-w-[400px] text-[15px] leading-6 text-muted">
           Thanks for joining BK Club, {f.full_name.split(" ")[0]}. Our team will review your
-          application and notify you once it is approved. Taking you back to the home page…
+          application and let you know once it is approved. Taking you back to the home page…
         </p>
         <Link href="/" className="mt-6 text-[14px] font-bold text-teal underline underline-offset-2">
           Go to home now
@@ -209,8 +173,6 @@ export default function JoinForm() {
     );
   }
 
-  const locked = step === "otp";
-
   return (
     <form onSubmit={onSubmit} noValidate={false}>
       <h2 className="text-[32px] leading-10 tracking-[-0.02em] text-teal-dark sm:text-[40px] sm:leading-[48px]">
@@ -218,7 +180,7 @@ export default function JoinForm() {
       </h2>
       <p className="mt-1.5 text-[15px] text-muted">Tell members who you are and what your business does.</p>
 
-      <fieldset disabled={locked} className="mt-7">
+      <fieldset className="mt-7">
         <legend className="mb-2 text-[14px] font-medium">Member category</legend>
         <div className="grid gap-2.5 sm:grid-cols-2">
           {CATEGORIES.map(({ value, title, text, Icon }) => {
@@ -258,7 +220,7 @@ export default function JoinForm() {
         </div>
       </fieldset>
 
-      <fieldset disabled={locked} className="mt-6 grid gap-x-3 gap-y-5 sm:grid-cols-2">
+      <fieldset className="mt-6 grid gap-x-3 gap-y-5 sm:grid-cols-2">
         <Field label="Full name">
           <input
             required
@@ -350,36 +312,6 @@ export default function JoinForm() {
         )}
       </fieldset>
 
-      {locked && (
-        <div className="mt-6 rounded-[16px] border border-teal/30 bg-mint/60 p-4">
-          <Field label={`Enter the 6 digit OTP sent to +91 ${f.mobile_number}`}>
-            <input
-              required
-              autoFocus
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="\d{6}"
-              maxLength={6}
-              value={otp}
-              onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-              placeholder="••••••"
-              className={`${inputCls} tracking-[0.4em]`}
-            />
-          </Field>
-          <button
-            type="button"
-            onClick={() => {
-              setStep("details");
-              setOtp("");
-              setError("");
-            }}
-            className="mt-2 text-[13px] font-bold text-teal underline underline-offset-2"
-          >
-            Edit details
-          </button>
-        </div>
-      )}
-
       {error && (
         <p role="alert" className="mt-5 rounded-[12px] bg-red-50 px-4 py-3 text-[14px] text-red-700">
           {error}
@@ -395,7 +327,7 @@ export default function JoinForm() {
           <Loader2 className="size-5 animate-spin" />
         ) : (
           <>
-            {locked ? "Verify & submit" : "Continue"}
+            Continue
             <ArrowRight className="size-[18px]" />
           </>
         )}
