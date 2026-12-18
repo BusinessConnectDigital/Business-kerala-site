@@ -9,21 +9,68 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  Clapperboard,
+  Globe,
   Laptop,
   Loader2,
   User,
 } from "lucide-react";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { BUSINESS_CATEGORIES, DISTRICTS } from "@/lib/data";
+import { useEffect, useState, type ComponentType, type FormEvent, type ReactNode, type SVGProps } from "react";
+import { FacebookIcon, InstagramIcon, LinkedinIcon, XIcon, YoutubeIcon } from "@/components/icons";
+import { BUSINESS_CATEGORIES, CREATOR_NICHES, DISTRICTS } from "@/lib/data";
 
-type MemberType = "normal_member" | "professional" | "freelancer" | "business_owner";
+type MemberType = "normal_member" | "professional" | "freelancer" | "creator" | "business_owner";
 
 const CATEGORIES: { value: MemberType; title: string; text: string; Icon: typeof User }[] = [
   { value: "normal_member", title: "Business Aspirant", text: "For individuals joining the BK Club community.", Icon: User },
   { value: "professional", title: "Professional", text: "For working professionals and employees.", Icon: Briefcase },
   { value: "freelancer", title: "Freelancer", text: "For independent professionals and service providers.", Icon: Laptop },
+  { value: "creator", title: "Creator", text: "For influencers, YouTubers and content creators.", Icon: Clapperboard },
   { value: "business_owner", title: "Business Owner", text: "For entrepreneurs and business owners.", Icon: Building2 },
 ];
+
+type Social = "instagram" | "youtube" | "facebook" | "linkedin" | "twitter" | "website";
+
+/** `base` turns a bare handle ("@name" / "name") into a profile URL; platforms without one need a link. */
+const SOCIALS: {
+  key: Social;
+  label: string;
+  placeholder: string;
+  base?: string;
+  Icon: ComponentType<SVGProps<SVGSVGElement>>;
+}[] = [
+  { key: "instagram", label: "Instagram", placeholder: "@handle or link", base: "https://instagram.com/", Icon: InstagramIcon },
+  { key: "youtube", label: "YouTube", placeholder: "@channel or link", base: "https://youtube.com/@", Icon: YoutubeIcon },
+  { key: "facebook", label: "Facebook", placeholder: "Page link", Icon: FacebookIcon },
+  { key: "linkedin", label: "LinkedIn", placeholder: "Profile link", Icon: LinkedinIcon },
+  { key: "twitter", label: "X (Twitter)", placeholder: "@handle or link", base: "https://x.com/", Icon: XIcon },
+  { key: "website", label: "Website / other", placeholder: "Website link", Icon: Globe },
+];
+
+const EMPTY_SOCIAL: Record<Social, string> = {
+  instagram: "",
+  youtube: "",
+  facebook: "",
+  linkedin: "",
+  twitter: "",
+  website: "",
+};
+
+/** Returns a full https URL, or null when the value can't be one. */
+function toSocialUrl(raw: string, base?: string): string | null {
+  const v = raw.trim();
+  if (!v) return "";
+  const handle = v.replace(/^@/, "");
+  // "@name", or "name" with no dot, is a handle rather than a link.
+  if (base && (v.startsWith("@") || !v.includes(".")) && /^[\w.-]+$/.test(handle)) return base + handle;
+  const url = /^https?:\/\//i.test(v) ? v : `https://${v}`;
+  try {
+    const u = new URL(url);
+    return u.hostname.includes(".") ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
 
 const EMPTY = {
   full_name: "",
@@ -34,6 +81,7 @@ const EMPTY = {
   business_name: "",
   designation: "",
   business_category: "",
+  creator_niche: "",
 };
 
 type Fields = typeof EMPTY;
@@ -104,11 +152,13 @@ export default function JoinForm() {
   const router = useRouter();
   const [type, setType] = useState<MemberType>("normal_member");
   const [f, setF] = useState<Fields>(EMPTY);
+  const [social, setSocial] = useState(EMPTY_SOCIAL);
   const [step, setStep] = useState<"details" | "done">("details");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   const isOwner = type === "business_owner";
+  const isCreator = type === "creator";
   const set = (k: keyof Fields) => (v: string) => setF((p) => ({ ...p, [k]: v }));
 
   useEffect(() => {
@@ -125,12 +175,16 @@ export default function JoinForm() {
       setError("Enter a valid 10 digit mobile number.");
       return;
     }
+    if (f.date_of_birth && f.date_of_birth > new Date().toISOString().slice(0, 10)) {
+      setError("Date of birth can't be in the future.");
+      return;
+    }
 
-    const body: Record<string, string> = {
+    const body: Record<string, unknown> = {
       member_type: type,
       full_name: f.full_name.trim(),
       mobile_number: f.mobile_number,
-      email_address: f.email_address.trim(),
+      email_address: f.email_address.trim().toLowerCase(),
       location: f.location,
       district: f.location,
     };
@@ -139,6 +193,23 @@ export default function JoinForm() {
       body.business_name = f.business_name.trim();
       body.designation = f.designation.trim();
       body.business_category = f.business_category;
+    }
+    if (isCreator) {
+      const links: Partial<Record<Social, string>> = {};
+      for (const { key, label, base } of SOCIALS) {
+        const url = toSocialUrl(social[key], base);
+        if (url === null) {
+          setError(`Enter a valid ${label} link.`);
+          return;
+        }
+        if (url) links[key] = url;
+      }
+      if (!Object.keys(links).length) {
+        setError("Add at least one social media link.");
+        return;
+      }
+      body.creator_niche = f.creator_niche;
+      body.social_media = links;
     }
 
     setBusy(true);
@@ -174,21 +245,23 @@ export default function JoinForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate={false}>
+    <form onSubmit={onSubmit}>
       <h2 className="text-[32px] leading-10 tracking-[-0.02em] text-teal-dark sm:text-[40px] sm:leading-[48px]">
         Create your <span className="text-teal">account</span>
       </h2>
-      <p className="mt-1.5 text-[15px] text-muted">Tell members who you are and what your business does.</p>
+      <p className="mt-1.5 text-[15px] text-muted">Tell us who you are. It takes under two minutes.</p>
 
       <fieldset className="mt-7">
         <legend className="mb-2 text-[14px] font-medium">Member category</legend>
         <div className="grid gap-2.5 sm:grid-cols-2">
-          {CATEGORIES.map(({ value, title, text, Icon }) => {
+          {CATEGORIES.map(({ value, title, text, Icon }, i) => {
             const active = type === value;
+            // With an odd count the last card spans both columns so the grid has no gap.
+            const span = CATEGORIES.length % 2 === 1 && i === CATEGORIES.length - 1 ? "sm:col-span-2" : "";
             return (
               <label
                 key={value}
-                className={`flex cursor-pointer items-center gap-3 rounded-[16px] border p-3 transition-colors ${
+                className={`flex cursor-pointer items-center gap-3 rounded-[16px] border p-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-teal/40 ${span} ${
                   active ? "border-teal bg-mint/70" : "border-line bg-white hover:border-teal/40"
                 }`}
               >
@@ -197,7 +270,10 @@ export default function JoinForm() {
                   name="member_type"
                   value={value}
                   checked={active}
-                  onChange={() => setType(value)}
+                  onChange={() => {
+                    setType(value);
+                    setError("");
+                  }}
                   className="sr-only"
                 />
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-surface text-teal-dark">
@@ -310,7 +386,53 @@ export default function JoinForm() {
             </Field>
           </>
         )}
+        {isCreator && (
+          <Field label="Content category">
+            <SelectBox
+              required
+              value={f.creator_niche}
+              onChange={set("creator_niche")}
+              placeholder="What do you create?"
+              options={CREATOR_NICHES}
+            />
+          </Field>
+        )}
       </fieldset>
+
+      {isCreator && (
+        <fieldset className="mt-6">
+          <legend className="text-[14px] font-medium">Social media links</legend>
+          <p className="mt-1 mb-3 text-[13px] text-muted">
+            Add at least one. You can paste a profile link or type your @handle.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {SOCIALS.map(({ key, label, placeholder, Icon }) => (
+              <label key={key} className="block">
+                <span className="flex h-[50px] overflow-hidden rounded-[12px] border border-line bg-white focus-within:border-teal">
+                  <span
+                    title={label}
+                    className="flex w-[50px] shrink-0 items-center justify-center border-r border-line bg-surface text-teal-dark"
+                  >
+                    <Icon className="size-[18px]" aria-hidden />
+                  </span>
+                  <input
+                    type="text"
+                    inputMode="url"
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    value={social[key]}
+                    onChange={(e) => setSocial((p) => ({ ...p, [key]: e.target.value }))}
+                    placeholder={placeholder}
+                    aria-label={label}
+                    className="w-full min-w-0 bg-transparent px-3.5 text-[15px] outline-none placeholder:text-[#9aa6ab]"
+                  />
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
 
       {error && (
         <p role="alert" className="mt-5 rounded-[12px] bg-red-50 px-4 py-3 text-[14px] text-red-700">

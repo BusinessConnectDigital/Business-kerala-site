@@ -10,3 +10,9 @@ export const BUSINESS_CATEGORIES = [
   "Fashion and Beauty", "Automobile", "Furniture", "Travel & Tourism", "Home Appliances",
   "Event Management", "Other",
 ];
+
+export const CREATOR_NICHES = [
+  "Food", "Travel", "Lifestyle", "Fashion & Beauty", "Tech", "Business & Finance", "Education",
+  "Entertainment", "Comedy", "Music", "Fitness & Health", "Automobile", "Gaming", "Photography",
+  "Real Estate", "Other",
+];
