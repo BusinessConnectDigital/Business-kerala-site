@@ -27,7 +27,7 @@ export default function JoinPage() {
         <div className="relative pt-0.5">
           <Header />
           <div className="mx-auto mt-10 max-w-[1290px] px-3 sm:mt-[60px] sm:px-5 xl:px-0">
-            <div className="grid gap-8 rounded-[28px] bg-white p-3 shadow-[0_30px_80px_rgba(4,32,46,0.08)] sm:p-6 lg:grid-cols-[510px_1fr] lg:gap-[50px] lg:p-[68px] lg:pt-[68px]">
+            <div className="grid gap-8 rounded-[28px] bg-white p-3 shadow-[0_30px_80px_rgba(4,32,46,0.08)] sm:p-6 lg:grid-cols-[380px_1fr] lg:gap-10 lg:p-10 xl:grid-cols-[510px_1fr] xl:gap-[50px] xl:p-[68px]">
               {/* Left panel */}
               <aside className="relative overflow-hidden rounded-[24px] bg-ink-2 p-6 text-white sm:p-9 lg:self-start">
                 <div
